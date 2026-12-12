@@ -20,6 +20,19 @@ class Page(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_sun_note_branding_is_consistent_across_pages(self):
+        emblem = "assets/lumascore-sun-note.png"
+        self.assertTrue((ROOT / emblem).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        for name in ("index.html", "faq.html", "privacy.html"):
+            with self.subTest(page=name):
+                tags = Page(ROOT / name).tags
+                icons = [attrs["href"] for tag, attrs in tags if tag == "link" and attrs.get("rel") == "icon"]
+                logos = [attrs["src"] for tag, attrs in tags if tag == "img" and attrs.get("class") == "brand-emblem"]
+                self.assertEqual(icons, [emblem])
+                self.assertEqual(logos, [emblem])
+                if name == "index.html":
+                    self.assertEqual(sum(tag == "img" and attrs.get("src") == emblem for tag, attrs in tags), 2)
+
     def test_links_assets_and_fragment_targets(self):
         pages = {p.name: Page(p) for p in ROOT.glob("*.html")}
         self.assertEqual(set(pages), {"index.html", "faq.html", "privacy.html"})
